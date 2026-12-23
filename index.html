@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Isolation Spectrum</title>
+<meta name="description" content="Eight levels of sandboxing, from a memory-safe runtime to a physical air gap. Drag the slider or describe a workload to get a recommended isolation level.">
+<meta property="og:title" content="The Isolation Spectrum">
+<meta property="og:description" content="How isolated should it be? Eight levels of sandboxing, with a recommendation for your workload.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b0b0b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0b0b'/%3E%3Crect x='14.5' y='5' width='3' height='22' fill='%23e4002b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a clinical reference tool for security architects, a timetable not a brochure.
+   IDEA: an engineering cross-section: two workloads stacked layer by layer, a red boundary cutting down through what they share.
+   PICTURE: the layer stack splitting apart as the slider moves right; the red line descends from code to the facility.
+   COLOUR and TYPE: white, black, signal red, one grey; Archivo wide 800 for numerals and titles, Archivo for text.
+   LAYOUT: strict left edge, thick top rule, slider full width, stack beside a hanging-numeral spec sheet. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#0b0b0b,#f2f2f2);--mute:light-dark(#5a5a5a,#a6a6a6);--grey:light-dark(#dcdcdc,#333);--soft:light-dark(#f3f3f3,#181818);--red:#e4002b;--rh:38px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,.num,.big{font-family:Archivo,sans-serif;font-variation-settings:"wdth" 112;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.2vw,34px)}
+p{margin:0}.mute{color:var(--mute)}.sm{font-size:13px}
+button,textarea{font:inherit;color:inherit}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+header{border-top:8px solid var(--ink)}
+header .in{display:grid;gap:14px}
+header p{max-width:62ch;font-size:17px}
+/* slider */
+.slide{padding-top:0}
+.ends{display:flex;justify-content:space-between;font-weight:700;font-size:14px}
+.track{position:relative;padding-top:56px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;background:linear-gradient(90deg,var(--grey),var(--ink));border-radius:4px}
+input[type=range]::-moz-range-track{height:8px;background:linear-gradient(90deg,var(--grey),var(--ink));border-radius:4px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:var(--red);border:4px solid var(--bg);box-shadow:0 0 0 2px var(--red)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--red);border:4px solid var(--bg);box-shadow:0 0 0 2px var(--red)}
+.ticks{position:relative;height:46px}
+.tk{position:absolute;top:0;transform:translateX(-50%);background:none;border:0;padding:4px 6px;min-height:44px;font-size:13px;color:var(--mute);cursor:pointer;white-space:nowrap;text-align:center;line-height:1.2}
+.tk b{display:block;font-size:15px;color:var(--ink)}
+.tk:first-child{transform:none;text-align:left;padding-left:0}.tk:last-child{transform:translateX(-100%);text-align:right;padding-right:0}
+.tk[aria-current=true]{color:var(--ink);font-weight:700}.tk[aria-current=true] b{color:var(--red)}
+.pin{position:absolute;top:0;transform:translateX(-50%);font-size:12px;font-weight:700;white-space:nowrap;padding:2px 8px;border-radius:4px;transition:left .5s}
+.pin::after{content:"";position:absolute;left:50%;bottom:-6px;width:2px;height:6px;background:currentColor}
+#pr{background:var(--red);color:#fff}#pr::after{background:var(--red)}
+#pr{top:26px}#pm{border:1.5px solid var(--ink);background:var(--bg)}#pm::after{height:32px;bottom:-32px;background:var(--ink)}
+/* main grid */
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.head{display:grid;grid-template-columns:8.6em 1fr 1fr;gap:0;font-size:13px;font-weight:700;margin-bottom:8px}
+.head span:nth-child(2){padding-left:6px}.head span:nth-child(3){padding-left:10px}
+#stk{position:relative;display:grid;gap:6px}
+.row{display:grid;grid-template-columns:8.6em 1fr 1fr;height:var(--rh);align-items:stretch}
+.ln{align-self:center;font-size:14px;font-weight:600;padding-right:8px;line-height:1.15}
+.c{display:flex;align-items:center;padding:0 10px;font-size:13px;transition:background-color .35s,margin .35s,border-radius .35s,color .35s}
+.c.s{background:var(--ink);color:var(--bg);border-radius:4px}
+.c.a.s{margin-right:7px}.c.b.s{margin-left:7px}
+.c.p{background:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 8px);border:1.5px solid var(--ink);color:var(--ink)}
+.c.a.p{margin-right:7px;border-radius:4px}.c.b.p{margin-left:7px;border-radius:4px}
+.c.p{text-shadow:0 0 3px var(--bg),0 0 3px var(--bg)}
+.c.x{background:var(--grey);color:var(--mute)}
+.c.a.x{border-radius:4px 0 0 4px}.c.b.x{border-radius:0 4px 4px 0}
+#bound{position:absolute;top:-10px;left:calc(8.6em + (100% - 8.6em)/2 - 1.5px);width:3px;background:var(--red);transition:height .45s;border-radius:2px}
+#bound::after{content:"boundary";position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);color:var(--red);font-size:12px;font-weight:700;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:34px;font-size:13px;color:var(--mute)}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.legend i{width:18px;height:12px;border-radius:2px;display:inline-block}
+/* spec sheet */
+.spec{display:grid;grid-template-columns:auto 1fr;gap:4px 20px;border-top:4px solid var(--ink);padding-top:14px}
+.num{font-size:clamp(84px,11vw,132px);line-height:.85;color:var(--red);grid-row:span 2}
+#tn{font-size:clamp(26px,3vw,34px);align-self:end}#tt{font-size:17px;align-self:start}
+dl{margin:22px 0 0;display:grid;grid-template-columns:9em 1fr;border-top:1px solid var(--grey)}
+dt,dd{margin:0;padding:9px 0;border-bottom:1px solid var(--grey)}
+dt{font-size:13px;font-weight:700;color:var(--mute);padding-right:12px}
+dd{font-size:15px}
+/* use case */
+.uc{background:var(--soft);border-top:8px solid var(--ink)}
+.ucg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:start}
+textarea{width:100%;min-height:120px;font-size:16px;padding:12px 14px;border:2px solid var(--ink);border-radius:6px;background:var(--bg);resize:vertical;margin-top:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{min-height:40px;padding:6px 12px;border:1.5px solid var(--grey);background:var(--bg);border-radius:99px;font-size:14px;cursor:pointer;text-align:left}
+.chip:hover{border-color:var(--ink)}
+.go{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:16px}
+.btn{min-height:48px;padding:0 22px;border:0;border-radius:6px;background:var(--ink);color:var(--bg);font-weight:800;font-size:16px;cursor:pointer}
+label.ai{display:inline-flex;gap:8px;align-items:center;font-size:14px;min-height:44px}
+label.ai input{width:20px;height:20px;accent-color:var(--red)}
+#out{background:var(--bg);border-top:4px solid var(--red);padding:22px clamp(16px,2.4vw,28px) 24px;min-height:320px}
+#out .src{font-size:13px;font-weight:700;color:var(--mute)}
+.big{font-size:clamp(28px,3.4vw,38px);margin:6px 0 10px}.big em{font-style:normal;color:var(--red)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+.cols h3{font-size:14px;margin:0 0 6px}
+.cols ul{margin:0;padding-left:18px;font-size:15px}.cols li{margin:3px 0}
+.minl{margin-top:16px;padding:10px 12px;border-left:4px solid var(--ink);background:var(--soft);font-size:15px}
+.empty{color:var(--mute);display:grid;place-items:center;min-height:270px;text-align:center}
+#st{font-size:14px;color:var(--mute);min-height:1.5em}
+footer{border-top:1px solid var(--grey);font-size:13px;color:var(--mute)}
+@media(max-width:900px){.grid,.ucg{grid-template-columns:1fr}}
+@media(max-width:600px){:root{--rh:34px}.tk span{display:none}.cols{grid-template-columns:1fr}.head,.row{grid-template-columns:7.2em 1fr 1fr}#bound{left:calc(7.2em + (100% - 7.2em)/2 - 1.5px)}.ln{font-size:13px}.c{padding:0 6px;font-size:12px}dl{grid-template-columns:1fr}dt{border:0;padding-bottom:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+<h1>How isolated should it be?</h1>
+<p>Eight levels of sandboxing, from a memory-safe runtime to a separate building. Drag along the spectrum to see which layers a workload stops sharing, or describe a workload and get a recommended level.</p>
+</div></header>
+
+<section class="band slide" aria-label="Isolation spectrum slider"><div class="in">
+<div class="ends"><span>← Targeted sandbox</span><span>Complete isolation →</span></div>
+<div class="track">
+<span class="pin" id="pr" hidden>Recommended</span><span class="pin" id="pm" hidden>Minimum</span>
+<input type="range" id="rng" min="0" max="7" step="0.01" value="5" aria-label="Isolation level">
+</div>
+<div class="ticks" id="ticks"></div>
+</div></section>
+
+<section class="band" style="padding-top:8px"><div class="in grid">
+<div>
+<div class="head"><span>Layer</span><span>Untrusted workload</span><span>Everything else</span></div>
+<div id="stk"></div>
+<div class="legend"><span><i style="background:var(--ink)"></i>Isolated: its own copy</span><span><i style="background:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 6px);border:1px solid var(--ink)"></i>Mediated: a narrow, checked interface</span><span><i style="background:var(--grey)"></i>Shared</span></div>
+</div>
+<div>
+<div class="spec"><span class="num" id="tnum">5</span><h2 id="tn"></h2><p id="tt"></p></div>
+<dl id="dl"></dl>
+</div>
+</div></section>
+
+<section class="band uc" aria-labelledby="uch"><div class="in ucg">
+<div>
+<h2 id="uch">Describe a workload, get a level</h2>
+<p class="mute" style="margin-top:8px">Say who wrote the code, what it can reach, what data it touches and how many tenants share it.</p>
+<form id="f"><textarea id="q" placeholder="e.g. An AI agent that runs LLM-generated Python against customer PHI, with internet access"></textarea>
+<div class="chips" id="chips"></div>
+<div class="go"><button class="btn" type="submit">Recommend a level</button><label class="ai" id="ai" hidden><input type="checkbox" id="useai" checked>Refine with Claude</label></div></form>
+<p id="st" aria-live="polite"></p>
+</div>
+<div id="out" aria-live="polite"><div class="empty"><p>Pick an example or describe your own.<br>The slider will move to the recommended level.</p></div></div>
+</div></section>
+
+<footer class="band"><div class="in"><p>Levels are simplified: real systems stack them, such as a Wasm runtime inside a microVM, and every level still needs egress control, patching and least privilege. Technology names in the spec sheet are real projects, listed as examples only.</p></div></footer>
+
+<script>
+{
+/* Analytics: GoatCounter. Put your site code here (the part before .goatcounter.com).
+   Nothing loads until this is changed. Free text people type is never sent. */
+const GC_CODE='YOURCODE';
+if(GC_CODE!=='YOURCODE'&&/^[a-z0-9-]+$/.test(GC_CODE)){window.goatcounter={endpoint:`https://${GC_CODE}.goatcounter.com/count`};const g=document.createElement('script');g.async=true;g.src='https://gc.zgo.at/count.js';g.dataset.goatcounter=window.goatcounter.endpoint;document.head.appendChild(g)}
+const track=(path,title)=>{try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path,title,event:true})}catch(e){}};
+const seen=new Set(),trackLevel=t=>{if(seen.has(t))return;seen.add(t);track('level-view-'+t,'Viewed level '+t)};
+const LAY=['Your code','Language runtime','Process','File system','Network stack','OS kernel','Hypervisor','Hardware','Facility and network'];
+const T=[
+{n:'Language runtime',s:'Runtime',t:'Untrusted code runs inside a memory-safe runtime, in your process.',ex:'WebAssembly (Wasmtime, Wasmer), V8 isolates, Deno permissions, Starlark and Lua sandboxes',esc:'A bug in the runtime or its JIT',up:'Under 5 ms',cost:'Lowest',fit:'Plugins, user formulas, edge functions, millions of short calls',warn:'One runtime bug exposes the whole host process; Spectre-class side channels need extra care',L:'spxxxxxxx'},
+{n:'Browser and app sandbox',s:'Browser',t:'A low-privilege process that reaches files and network only through a broker.',ex:'Chromium renderer sandbox and site isolation, sandboxed iframes with CSP, macOS App Sandbox, Windows AppContainer',esc:'A renderer exploit chained with a sandbox or kernel escape',up:'About 10 ms',cost:'Low',fit:'Rendering untrusted web content, document viewers, desktop apps',warn:'Shares the user’s kernel and session; full browser exploit chains are traded',L:'sssppxxxx'},
+{n:'OS process jail',s:'Process',t:'A normal process boxed in by syscall filters, its own mount view and mandatory access control.',ex:'seccomp-bpf, Landlock, AppArmor and SELinux, nsjail, bubblewrap, Minijail',esc:'A kernel exploit through an allowed syscall',up:'About 10 ms',cost:'Low',fit:'Compilers, converters and CLI tools run on untrusted input',warn:'Policies are easy to get subtly wrong; every allowed syscall is kernel attack surface',L:'sssspxxxx'},
+{n:'Container',s:'Container',t:'Namespaces and cgroups give the workload its own view of processes, files and network.',ex:'containerd and Docker, rootless Podman, Kubernetes pods with seccomp and dropped capabilities',esc:'Any host-kernel exploit, or a misconfiguration such as a privileged pod or a mounted docker.sock',up:'0.1 to 1 s',cost:'Low',fit:'Packaging your own services, CI for reviewed code, dependency isolation',warn:'On its own, not a boundary for hostile code: the kernel is shared',L:'sssssxxxx'},
+{n:'User-space kernel',s:'gVisor',t:'A container whose syscalls are answered by a kernel written in user space, not the host’s.',ex:'gVisor (runsc), as used by GKE Sandbox and Cloud Run',esc:'A bug in the user-space kernel plus a host escape through its narrow syscall set',up:'0.1 to 1 s',cost:'Moderate: syscall- and I/O-heavy work slows',fit:'Multi-tenant containers, untrusted builds, code interpreters at scale',warn:'Gaps for some syscalls, GPUs and file-system-heavy workloads',L:'ssssspxxx'},
+{n:'MicroVM',s:'MicroVM',t:'A minimal virtual machine with its own guest kernel, booted per task or session.',ex:'Firecracker, Cloud Hypervisor, Kata Containers, and managed sandboxes built on them',esc:'A hypervisor or VMM escape: rare and high-value',up:'About 125 ms to 1 s',cost:'Moderate',fit:'LLM-generated or customer-submitted code, AI agents with shells, serverless multi-tenancy',warn:'Shared hardware leaves CPU side channels; network egress still needs its own policy',L:'ssssssxxx'},
+{n:'Dedicated confidential VM',s:'Confidential',t:'A VM on hardware no one else uses, with memory encrypted even from the hypervisor.',ex:'Dedicated hosts, AMD SEV-SNP, Intel TDX, AWS Nitro Enclaves, HSM-backed keys',esc:'A hardware or firmware attack, or an attestation bypass',up:'Seconds to minutes',cost:'High',fit:'Signing keys, sensitive model weights, regulated data with operator exclusion',warn:'Attestation must be verified, not assumed; still shares the facility and network fabric',L:'sssssspsx'},
+{n:'Physical air gap',s:'Air gap',t:'Separate hardware, network, power and identity, with controlled one-way transfer.',ex:'Isolated enclaves, data diodes, offline root CAs, scanned removable media',esc:'An insider, the supply chain or the transfer media',up:'Days',cost:'Highest',fit:'Classified work, OT and safety systems, offline root CAs, high-risk malware labs',warn:'Transfers in and out become the attack path; slowest to patch and change',L:'sssssssss'}];
+const EX=['Run LLM-generated Python for customers in our SaaS analytics product','AI coding agent with shell and internet access in CI','Let users write formulas and plugins that run on every request','Open email attachments from unknown senders','Parse PHI claims files with a third-party library','Detonate ransomware samples for analysis','Package our own internal microservices','Sign firmware with our root private key'];
+const R=[
+{k:['malware','detonat','ransomware','exploit','forensic','suspicious binar'],l:6,m:5,f:'Known-hostile code',c:['No route to any production network','Snapshot and destroy after every run']},
+{k:['classified','air gap','air-gap','scada','=ics','=ot','nuclear','root ca','offline ca','safety system'],l:7,m:6,f:'Catastrophic-impact environment',c:['One-way transfer with media scanning','Separate identity provider']},
+{k:['signing key','private key','=hsm','key material','model weights','firmware sign'],l:6,m:5,f:'High-value secrets inside the workload',c:['Release keys only after remote attestation','Keys never leave the enclave']},
+{k:['llm-generated','llm generated','ai-generated','generated code','generated python','code interpreter','execute code','run code','arbitrary code','user-submitted','user submitted','untrusted code','customer code','student code','submission'],l:5,m:4,f:'Runs code nobody reviewed',c:['Default-deny egress with an allow-list','Fresh sandbox per session','CPU, memory and time quotas']},
+{k:['agent','shell','terminal','computer use','browser automation','tool use','=mcp'],l:5,m:4,f:'Autonomous agent with tools',c:['Scoped, short-lived credentials','Human approval for irreversible actions','Log every command']},
+{k:['attachment','email','pdf','office file','upload'],l:5,m:2,f:'Parses untrusted files',c:['Disarm and rebuild files where possible','No network from the parser']},
+{k:['browse','browsing','website','web page','link'],l:1,m:1,f:'Untrusted web content',c:['Patch browsers within days','Remote browser isolation for high-risk users']},
+{k:['plugin','extension','user script','formula','=udf','macro','edge function'],l:0,m:0,f:'Small, frequent untrusted snippets',c:['Expose only named host functions','Fuel or time limit per call']},
+{k:['=ci','build','pipeline','pull request','fork'],l:4,m:3,f:'Builds contributor code',c:['No deploy credentials in PR builds','Fresh runner per job']},
+{k:['third-party','third party','vendor','open source','library','dependenc'],l:3,m:2,f:'Third-party code you didn’t write',c:['Pin and scan dependencies','Read-only root file system']},
+{k:['microservice','internal service','our own','trusted','dev environment','packag'],l:3,m:2,f:'Reviewed, first-party code',c:['Run as non-root, drop capabilities','Read-only root file system']}];
+const M=[
+{k:['multi-tenant','multitenant','tenant','customer','shared cluster','saas'],d:1,f:'Many tenants share infrastructure',c:'Never reuse a sandbox across tenants'},
+{k:['=phi','hipaa','=pii','=pci','patient','health','financial','gdpr','hitrust','claims'],d:1,f:'Regulated data in scope',c:'Keep regulated data out of logs and audit every access'},
+{k:['internet','external api','download','pip install','npm'],d:0,f:'Needs outbound network',c:'Send egress through a filtering proxy'},
+{k:['millisecond','low latency','=edge','millions','every request','per request','high volume'],d:-1,f:'Latency or volume pressure',c:'Keep a warm pool; never reuse across tenants'},
+{k:['=gpu','cuda','training'],d:0,f:'Needs GPU access',c:'GPU support in gVisor and microVMs is limited; plan dedicated GPU VMs'}];
+const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const hit=(txt,ks)=>ks.some(k=>k[0]==='='?new RegExp('\\b'+esc(k.slice(1))+'\\b').test(txt):new RegExp('\\b'+esc(k)).test(txt));
+const $=id=>document.getElementById(id);
+const rng=$('rng');let cur=-1,anim=0,sample=null;
+const pos=t=>`calc(${t/7} * (100% - 28px) + 14px)`;
+$('ticks').innerHTML=T.map((d,i)=>`<button class="tk" data-t="${i}" style="left:${pos(i)}"><b>${i}</b><span>${d.s}</span></button>`).join('');
+$('stk').innerHTML=LAY.map((l,i)=>`<div class="row"><span class="ln">${l}</span><span class="c a" id="a${i}"></span><span class="c b" id="b${i}"></span></div>`).join('')+'<i id="bound"></i>';
+$('chips').innerHTML=EX.map(e=>`<button type="button" class="chip">${e}</button>`).join('');
+function setTier(t){if(t===cur)return;cur=t;const d=T[t];
+ LAY.forEach((_,i)=>{const s=d.L[i],a=$('a'+i),b=$('b'+i);a.className='c a '+s;b.className='c b '+s;a.textContent=s==='s'?'isolated':s==='p'?'mediated':'shared';b.textContent=s==='x'?'':a.textContent});
+ let dp=0;while(dp<9&&d.L[dp]!=='x')dp++;
+ $('bound').style.height=`calc(${dp} * (var(--rh) + 6px) + 4px)`;
+ $('tnum').textContent=t;$('tn').textContent=d.n;$('tt').textContent=d.t;
+ $('dl').innerHTML=[['Examples',d.ex],['An escape needs',d.esc],['Start-up',d.up],['Overhead',d.cost],['Best for',d.fit],['Watch out',d.warn]].map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+ document.querySelectorAll('.tk').forEach(b=>b.setAttribute('aria-current',+b.dataset.t===t));
+ rng.setAttribute('aria-valuetext',`Level ${t}: ${d.n}`)}
+function animateTo(t){cancelAnimationFrame(anim);const from=+rng.value,st=performance.now(),dur=matchMedia('(prefers-reduced-motion: reduce)').matches?1:650;
+ const step=n=>{const p=Math.min(1,(n-st)/dur),e=1-(1-p)**3;rng.value=from+(t-from)*e;setTier(Math.round(+rng.value));if(p<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
+rng.addEventListener('input',()=>{cancelAnimationFrame(anim);setTier(Math.round(+rng.value))});
+rng.addEventListener('change',()=>{const t=Math.round(+rng.value);animateTo(t);trackLevel(t)});
+$('ticks').addEventListener('click',e=>{const b=e.target.closest('.tk');if(b){animateTo(+b.dataset.t);trackLevel(+b.dataset.t)}});
+$('chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;$('q').value=c.textContent;run()});
+function analyze(raw){const txt=raw.toLowerCase();let lv=-1,mn=0;const f=[],c=[];
+ R.forEach(r=>{if(hit(txt,r.k)){f.push(r.f);c.push(...r.c);if(r.l>lv)lv=r.l;mn=Math.max(mn,r.m)}});
+ if(lv<0){lv=3;mn=3;f.push('Not much signal: defaulting to a container baseline')}
+ M.forEach(m=>{if(!hit(txt,m.k))return;f.push(m.f);c.push(m.c);if(m.d>0&&lv<5)lv=Math.min(5,lv+1);if(m.d>0)mn=Math.min(lv,mn+1);if(m.d<0)lv=Math.max(mn,lv-1)});
+ mn=Math.min(mn,lv);const d=T[lv];
+ return{tier:lv,min:mn,src:'Rule-based estimate',why:`Strongest signal: ${f[0].toLowerCase()}. At this level an escape needs ${d.esc.charAt(0).toLowerCase()+d.esc.slice(1)}. Typical fits: ${d.fit}.`,factors:f.slice(0,5),controls:[...new Set(c)].slice(0,5)}}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function show(r){const o=$('out');o.textContent='';const d=T[r.tier];
+ o.append(el('p','src',r.src));const h=el('p','big');const em=el('em',null,'Level '+r.tier);h.append(em,document.createTextNode(' · '+d.n));o.append(h,el('p',null,r.why));
+ const cols=el('div','cols');[['What drove it',r.factors],['Controls to add',r.controls]].forEach(([t,a])=>{const w=el('div');w.append(el('h3',null,t));const u=el('ul');a.forEach(x=>u.append(el('li',null,x)));w.append(u);cols.append(w)});o.append(cols);
+ o.append(el('p','minl',r.min<r.tier?`Lowest acceptable: level ${r.min} (${T[r.min].n}), with every control above in place.`:'No lower level is acceptable for this workload.'));
+ const pr=$('pr'),pm=$('pm');pr.hidden=false;pr.style.left=pos(r.tier);pr.textContent='Recommended';
+ pm.hidden=r.min===r.tier;pm.style.left=pos(r.min);animateTo(r.tier)}
+const prompt=q=>`You are a senior security architect. Place the workload below on this 8-level isolation spectrum (0 = least isolated):\n${T.map((d,i)=>`${i}. ${d.n}: ${d.t} Escape needs: ${d.esc}.`).join('\n')}\n\nWorkload: """${q}"""\n\nReply with JSON only, no prose: {"tier":integer 0-7 (recommended level),"min":integer 0-7 (lowest acceptable level, <= tier),"why":"at most 60 words, plain language","factors":["up to 4 short phrases on what drove the choice"],"controls":["up to 4 short compensating controls"]}. Judge only the workload.`;
+const okI=v=>Number.isInteger(v)&&v>=0&&v<=7,okA=a=>Array.isArray(a)?a.filter(x=>typeof x==='string').slice(0,5):[];
+let busy=0;
+async function run(){const q=$('q').value.trim();if(!q){$('st').textContent='Describe a workload first.';return}
+ try{localStorage.setItem('iso-q',q)}catch(e){}
+ const r0=analyze(q);show(r0);$('st').textContent='';
+ const ex=EX.indexOf(q);track(ex>=0?'example-'+(ex+1):'custom-use-case',ex>=0?'Example: '+EX[ex]:'Custom use case submitted');track('recommend-level-'+r0.tier,`Recommended level ${r0.tier}: ${T[r0.tier].n}`);
+ if(!sample||!$('useai').checked)return;const id=++busy;$('st').textContent='Claude is reviewing the workload…';
+ try{const j=await sample.json(prompt(q),{modelTier:'default'});if(id!==busy)return;
+  if(!j||!okI(j.tier))throw{message:'bad'};const r={tier:j.tier,min:okI(j.min)?Math.min(j.min,j.tier):j.tier,src:'Claude’s analysis',why:typeof j.why==='string'?j.why:'',factors:okA(j.factors),controls:okA(j.controls)};
+  show(r);$('st').textContent=''}
+ catch(e){if(id!==busy)return;if(e&&e.code==='not_granted'){$('ai').hidden=true;sample=null}$('st').textContent='Claude wasn’t available, so this is the rule-based estimate.'}}
+$('f').addEventListener('submit',e=>{e.preventDefault();run()});
+try{const s=localStorage.getItem('iso-q');if(s)$('q').value=s}catch(e){}
+setTier(5);
+if(window.claude&&claude.use)claude.use('sample').then(s=>{if(s){sample=s;$('ai').hidden=false}}).catch(()=>{});
+}
+</script>
+</body>
+</html>
