@@ -8,6 +8,16 @@
 <meta property="og:title" content="The Isolation Spectrum">
 <meta property="og:description" content="How isolated should it be? Eight levels of sandboxing, with a recommendation for your workload.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://smv5047.github.io/isolation-spectrum/">
+<meta property="og:image" content="https://smv5047.github.io/isolation-spectrum/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Isolation Spectrum: a layer stack split by a red line, with an eight-level slider">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The Isolation Spectrum">
+<meta name="twitter:description" content="How isolated should it be? Eight levels of sandboxing, with a recommendation for your workload.">
+<meta name="twitter:image" content="https://smv5047.github.io/isolation-spectrum/og-image.png">
+<link rel="canonical" href="https://smv5047.github.io/isolation-spectrum/">
 <meta name="theme-color" content="#0b0b0b">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0b0b'/%3E%3Crect x='14.5' y='5' width='3' height='22' fill='%23e4002b'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -100,6 +110,8 @@ label.ai input{width:20px;height:20px;accent-color:var(--red)}
 .empty{color:var(--mute);display:grid;place-items:center;min-height:270px;text-align:center}
 #st{font-size:14px;color:var(--mute);min-height:1.5em}
 footer{border-top:1px solid var(--grey);font-size:13px;color:var(--mute)}
+footer .in{display:grid;gap:14px}.fcols{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}footer h3{font-size:13px;font-weight:700;color:var(--ink);margin:0 0 4px;letter-spacing:.3px;text-transform:uppercase}footer a{color:var(--ink);text-underline-offset:2px}footer a:hover{color:var(--red)}
+@media(max-width:700px){.fcols{grid-template-columns:1fr}}
 @media(max-width:900px){.grid,.ucg{grid-template-columns:1fr}}
 @media(max-width:600px){:root{--rh:34px}.tk span{display:none}.cols{grid-template-columns:1fr}.head,.row{grid-template-columns:7.2em 1fr 1fr}#bound{left:calc(7.2em + (100% - 7.2em)/2 - 1.5px)}.ln{font-size:13px}.c{padding:0 6px;font-size:12px}dl{grid-template-columns:1fr}dt{border:0;padding-bottom:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -144,7 +156,13 @@ footer{border-top:1px solid var(--grey);font-size:13px;color:var(--mute)}
 <div id="out" aria-live="polite"><div class="empty"><p>Pick an example or describe your own.<br>The slider will move to the recommended level.</p></div></div>
 </div></section>
 
-<footer class="band"><div class="in"><p>Levels are simplified: real systems stack them, such as a Wasm runtime inside a microVM, and every level still needs egress control, patching and least privilege. Technology names in the spec sheet are real projects, listed as examples only.</p></div></footer>
+<footer class="band"><div class="in">
+<div class="fcols">
+<div><h3>About</h3><p>A reference for picking how far to isolate untrusted code, from AI agents and LLM-generated scripts to customer plugins. Made by <a href="https://stevenvandenburg.com">Steve Vandenburg</a>.</p></div>
+<div><h3>How it picks a level</h3><p>Your description is matched against rules for who wrote the code, what it can reach, what data it touches and how many tenants share it. The strongest match sets the level, and risk or mitigation signals move it up or down, never below the lowest acceptable level.</p></div>
+<div><h3>Privacy and feedback</h3><p>On this site, what you type never leaves the page: the rules run in your browser. Spotted a wrong call or have a rule to add? <a href="https://github.com/smv5047/isolation-spectrum/issues">Open an issue on GitHub</a>.</p></div>
+</div>
+<p>Levels are simplified: real systems stack them, such as a Wasm runtime inside a microVM, and every level still needs egress control, patching and least privilege. Technology names in the spec sheet are real projects, listed as examples only.</p></div></footer>
 
 <script>
 {
